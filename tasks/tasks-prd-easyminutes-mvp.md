@@ -4,6 +4,8 @@
 - `src/app/api/generate/route.ts` - API route handler for processing meeting input and generating minutes using the AI engine.
 - `src/components/FileUpload.tsx` - Component for handling drag-and-drop file uploads with validation.
 - `src/components/FileUpload.test.tsx` - Unit tests for FileUpload component.
+- `src/components/LoadingIndicator.tsx` - Component for displaying professional loading animations during processing.
+- `src/components/LoadingIndicator.test.tsx` - Unit tests for LoadingIndicator component.
 - `src/components/MeetingInput.tsx` - Component for handling user input (text paste, file uploads).
 - `src/components/MeetingInput.test.tsx` - Unit tests for MeetingInput component.
 - `src/components/MinutesDisplay.tsx` - Component for displaying the generated professional minutes.
@@ -30,7 +32,7 @@
   - [x] 1.2 Implement the primary text input area with prominent styling and placeholder text
   - [x] 1.3 Add drag-and-drop file upload zone for document support
   - [x] 1.4 Implement basic state management for user input (text and files)
-  - [ ] 1.5 Add loading indicators during processing with professional animations
+  - [x] 1.5 Add loading indicators during processing with professional animations
   - [ ] 1.6 Create initial UI components for MeetingInput and MinutesDisplay
   - [ ] 1.3 Add drag-and-drop file upload zone for document support
   - [ ] 1.4 Implement basic state management for user input (text and files)

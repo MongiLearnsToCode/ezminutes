@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { FileUpload } from "@/components/FileUpload";
+import { LoadingIndicator } from "@/components/LoadingIndicator";
 import { useMeetingState } from "@/hooks/useMeetingState";
 
 export default function Home() {
@@ -27,7 +28,7 @@ export default function Home() {
     // Simulate processing delay
     setTimeout(() => {
       setIsProcessing(false);
-    }, 2000);
+    }, 3000);
   };
 
   const handleFileUpload = (file: File) => {
@@ -39,6 +40,7 @@ export default function Home() {
       reader.onload = (e) => {
         const content = e.target?.result as string;
         updateTextInput(prev => prev ? `${prev}
+
 ${content}` : content);
       };
       reader.readAsText(file);
@@ -67,13 +69,17 @@ ${content}` : content);
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <FileUpload 
-              onFileUpload={handleFileUpload} 
-              onFileRemove={handleFileRemove} 
-              uploadedFile={uploadedFile} 
-            />
-            <Textarea
-              placeholder="Paste your meeting notes here...
+            {isProcessing ? (
+              <LoadingIndicator />
+            ) : (
+              <>
+                <FileUpload 
+                  onFileUpload={handleFileUpload} 
+                  onFileRemove={handleFileRemove} 
+                  uploadedFile={uploadedFile} 
+                />
+                <Textarea
+                  placeholder="Paste your meeting notes here...
 
 Example:
 09:00 AM - Team standup
@@ -83,23 +89,24 @@ Decision: Launch delayed to next Friday
 Action items:
 - John: Finish login by Thursday
 - Sarah: Share materials by Wednesday"
-              value={textInput}
-              onChange={(e) => updateTextInput(e.target.value)}
-              className="min-h-[200px] mb-4"
-              disabled={isProcessing}
-            />
-            <div className="flex justify-between items-center">
-              <div className="text-sm text-gray-500">
-                Pro tip: Include names, decisions, and action items for best results
-              </div>
-              <Button 
-                onClick={handleGenerate} 
-                size="lg"
-                disabled={isProcessing || (!textInput && !uploadedFile)}
-              >
-                {isProcessing ? "Processing..." : "Generate Minutes"}
-              </Button>
-            </div>
+                  value={textInput}
+                  onChange={(e) => updateTextInput(e.target.value)}
+                  className="min-h-[200px] mb-4"
+                />
+                <div className="flex justify-between items-center">
+                  <div className="text-sm text-gray-500">
+                    Pro tip: Include names, decisions, and action items for best results
+                  </div>
+                  <Button 
+                    onClick={handleGenerate} 
+                    size="lg"
+                    disabled={isProcessing || (!textInput && !uploadedFile)}
+                  >
+                    Generate Minutes
+                  </Button>
+                </div>
+              </>
+            )}
           </CardContent>
         </Card>
 
