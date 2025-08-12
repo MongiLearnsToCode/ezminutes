@@ -100,6 +100,10 @@ ${content}` : content);
     setUploadedFile(null);
   };
 
+  const handleUpdateMinutes = (updatedMinutes: any) => {
+    setGeneratedMinutes(updatedMinutes);
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-b from-gray-50 to-gray-100 py-12 px-4 sm:px-6">
       <div className="max-w-3xl mx-auto">
@@ -123,8 +127,9 @@ ${content}` : content);
             ) : generatedMinutes ? (
               <MinutesDisplay 
                 minutes={generatedMinutes} 
-                isEditing={false} 
+                isEditing={true} 
                 onEditToggle={() => setGeneratedMinutes(null)} 
+                onUpdateMinutes={handleUpdateMinutes}
               />
             ) : (
               <MeetingInput
