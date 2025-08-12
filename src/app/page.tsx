@@ -100,7 +100,14 @@ ${content}` : content);
     setUploadedFile(null);
   };
 
-  const handleUpdateMinutes = (updatedMinutes: any) => {
+  const handleUpdateMinutes = async (updatedMinutes: any) => {
+    // In a real implementation, we would make an API call to save the updated minutes
+    // For now, we'll just update the state directly
+    console.log("Saving updated minutes:", updatedMinutes);
+    
+    // Simulate API delay
+    await new Promise(resolve => setTimeout(resolve, 300));
+    
     setGeneratedMinutes(updatedMinutes);
   };
 
