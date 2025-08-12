@@ -1,9 +1,8 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { FileUpload } from "@/components/FileUpload";
+import { MeetingInput } from "@/components/MeetingInput";
+import { MinutesDisplay } from "@/components/MinutesDisplay";
 import { LoadingIndicator } from "@/components/LoadingIndicator";
 import { useMeetingState } from "@/hooks/useMeetingState";
 
@@ -12,9 +11,11 @@ export default function Home() {
     textInput,
     uploadedFile,
     isProcessing,
+    generatedMinutes,
     updateTextInput,
     setUploadedFile,
     setIsProcessing,
+    setGeneratedMinutes,
   } = useMeetingState();
 
   const handleGenerate = () => {
@@ -27,6 +28,16 @@ export default function Home() {
     
     // Simulate processing delay
     setTimeout(() => {
+      // For now, we'll just set a placeholder
+      setGeneratedMinutes({
+        title: "Team Standup",
+        attendees: ["John Doe", "Sarah Smith"],
+        discussionPoints: ["Project status update", "Upcoming deadlines"],
+        actionItems: [
+          { assignee: "John", task: "Complete frontend implementation by Friday" },
+          { assignee: "Sarah", task: "Prepare marketing materials by Wednesday" },
+        ],
+      });
       setIsProcessing(false);
     }, 3000);
   };
@@ -71,41 +82,22 @@ ${content}` : content);
           <CardContent>
             {isProcessing ? (
               <LoadingIndicator />
+            ) : generatedMinutes ? (
+              <MinutesDisplay 
+                minutes={generatedMinutes} 
+                isEditing={false} 
+                onEditToggle={() => setGeneratedMinutes(null)} 
+              />
             ) : (
-              <>
-                <FileUpload 
-                  onFileUpload={handleFileUpload} 
-                  onFileRemove={handleFileRemove} 
-                  uploadedFile={uploadedFile} 
-                />
-                <Textarea
-                  placeholder="Paste your meeting notes here...
-
-Example:
-09:00 AM - Team standup
-John: Working on the login feature
-Sarah: Need to review the marketing materials
-Decision: Launch delayed to next Friday
-Action items:
-- John: Finish login by Thursday
-- Sarah: Share materials by Wednesday"
-                  value={textInput}
-                  onChange={(e) => updateTextInput(e.target.value)}
-                  className="min-h-[200px] mb-4"
-                />
-                <div className="flex justify-between items-center">
-                  <div className="text-sm text-gray-500">
-                    Pro tip: Include names, decisions, and action items for best results
-                  </div>
-                  <Button 
-                    onClick={handleGenerate} 
-                    size="lg"
-                    disabled={isProcessing || (!textInput && !uploadedFile)}
-                  >
-                    Generate Minutes
-                  </Button>
-                </div>
-              </>
+              <MeetingInput
+                textInput={textInput}
+                uploadedFile={uploadedFile}
+                isProcessing={isProcessing}
+                onTextInputChange={updateTextInput}
+                onFileUpload={handleFileUpload}
+                onFileRemove={handleFileRemove}
+                onGenerate={handleGenerate}
+              />
             )}
           </CardContent>
         </Card>
