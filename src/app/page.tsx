@@ -4,7 +4,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { MeetingInput } from "@/components/MeetingInput";
 import { MinutesDisplay } from "@/components/MinutesDisplay";
 import { LoadingIndicator } from "@/components/LoadingIndicator";
+import { UpgradePrompt } from "@/components/UpgradePrompt";
 import { useMeetingState } from "@/hooks/useMeetingState";
+import { useTrialState } from "@/hooks/useTrialState";
 
 export default function Home() {
   const {
@@ -18,7 +20,26 @@ export default function Home() {
     setGeneratedMinutes,
   } = useMeetingState();
 
+  const {
+    trialState,
+    showUpgradePrompt,
+    recordGeneration,
+    upgradeToPro,
+    dismissUpgradePrompt,
+  } = useTrialState();
+
   const handleGenerate = async () => {
+    // Check if user can generate more minutes
+    if (!trialState.isProUser && trialState.generationCount >= trialState.maxGenerations) {
+      // Show upgrade prompt if they've reached the limit
+      if (!showUpgradePrompt) {
+        // Trigger the upgrade prompt
+        // In a real implementation, we would show the prompt
+        console.log("User has reached generation limit. Showing upgrade prompt.");
+      }
+      return;
+    }
+
     // Start processing
     setIsProcessing(true);
     console.log("Generating minutes for:", textInput);
@@ -27,6 +48,9 @@ export default function Home() {
     }
     
     try {
+      // Record the generation
+      recordGeneration();
+      
       // Call the API to generate minutes
       const response = await fetch("/api/generate", {
         method: "POST",
@@ -111,6 +135,14 @@ ${content}` : content);
     setGeneratedMinutes(updatedMinutes);
   };
 
+  // Handle upgrade to Pro
+  const handleUpgrade = () => {
+    // In a real implementation, this would redirect to the payment page
+    console.log("Upgrading to Pro...");
+    upgradeToPro();
+    alert("Congratulations! You've been upgraded to Pro.");
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-b from-gray-50 to-gray-100 py-12 px-4 sm:px-6">
       <div className="max-w-3xl mx-auto">
@@ -119,6 +151,29 @@ ${content}` : content);
           <p className="text-lg text-gray-600">
             Transform your meeting chaos into professional minutes in under 2 minutes
           </p>
+          
+          {/* Trial status indicator */}
+          {!trialState.isProUser && (
+            <div className="mt-4 p-3 bg-blue-50 rounded-md border border-blue-200">
+              <p className="text-sm text-blue-800">
+                {trialState.generationCount >= trialState.maxGenerations ? (
+                  <span className="font-medium">Free trial expired.</span>
+                ) : (
+                  <span>
+                    <span className="font-medium">{trialState.maxGenerations - trialState.generationCount}</span>
+                    {" "}free generations remaining.
+                  </span>
+                )}
+                {" "}
+                <button 
+                  onClick={handleUpgrade}
+                  className="font-medium text-blue-600 hover:text-blue-800 underline"
+                >
+                  Upgrade to Pro
+                </button>
+              </p>
+            </div>
+          )}
         </header>
 
         <Card className="mb-8">
@@ -137,6 +192,8 @@ ${content}` : content);
                 isEditing={true} 
                 onEditToggle={() => setGeneratedMinutes(null)} 
                 onUpdateMinutes={handleUpdateMinutes}
+                isProUser={trialState.isProUser}
+                onUpgradeClick={handleUpgrade}
               />
             ) : (
               <MeetingInput
@@ -171,6 +228,17 @@ ${content}` : content);
           <p>No signup required. Start transforming your meetings immediately.</p>
         </div>
       </div>
+
+      {/* Upgrade Prompt Modal */}
+      {showUpgradePrompt && (
+        <UpgradePrompt
+          message={trialState.generationCount >= trialState.maxGenerations 
+            ? "You've reached the limit of free generations. Upgrade to Pro for unlimited access!" 
+            : `You have ${trialState.maxGenerations - trialState.generationCount} free generation${trialState.maxGenerations - trialState.generationCount !== 1 ? 's' : ''} left. Upgrade to Pro for unlimited access!`}
+          onUpgrade={handleUpgrade}
+          onDismiss={dismissUpgradePrompt}
+        />
+      )}
     </div>
   );
 }

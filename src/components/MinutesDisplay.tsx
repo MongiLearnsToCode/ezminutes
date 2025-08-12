@@ -2,8 +2,9 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Pencil, Eye, Plus, Trash2 } from "lucide-react";
+import { Pencil, Eye, Plus, Trash2, Save, Download, Mic } from "lucide-react";
 import { EditableSection } from "@/components/EditableSection";
+import { ProFeatureIndicator } from "@/components/ProFeatureIndicator";
 import { useState } from "react";
 
 interface MinutesDisplayProps {
@@ -11,9 +12,18 @@ interface MinutesDisplayProps {
   isEditing: boolean;
   onEditToggle: () => void;
   onUpdateMinutes: (updatedMinutes: any) => void;
+  isProUser: boolean;
+  onUpgradeClick: () => void;
 }
 
-export function MinutesDisplay({ minutes, isEditing, onEditToggle, onUpdateMinutes }: MinutesDisplayProps) {
+export function MinutesDisplay({ 
+  minutes, 
+  isEditing, 
+  onEditToggle, 
+  onUpdateMinutes, 
+  isProUser,
+  onUpgradeClick
+}: MinutesDisplayProps) {
   const [editableMinutes, setEditableMinutes] = useState(minutes);
 
   const handleSaveSection = (section: string, content: any) => {
@@ -71,6 +81,42 @@ export function MinutesDisplay({ minutes, isEditing, onEditToggle, onUpdateMinut
     onUpdateMinutes(updatedMinutes);
   };
 
+  // Handle save minutes (Pro feature)
+  const handleSaveMinutes = () => {
+    if (!isProUser) {
+      onUpgradeClick();
+      return;
+    }
+    
+    // In a real implementation, this would save the minutes to the user's account
+    console.log("Saving minutes to account...");
+    alert("Minutes saved to your account!");
+  };
+
+  // Handle export minutes (Pro feature)
+  const handleExportMinutes = (format: "pdf" | "docx") => {
+    if (!isProUser) {
+      onUpgradeClick();
+      return;
+    }
+    
+    // In a real implementation, this would export the minutes in the specified format
+    console.log(`Exporting minutes as ${format}...`);
+    alert(`Minutes exported as ${format.toUpperCase()}!`);
+  };
+
+  // Handle audio transcription (Pro feature)
+  const handleAudioTranscription = () => {
+    if (!isProUser) {
+      onUpgradeClick();
+      return;
+    }
+    
+    // In a real implementation, this would open the audio transcription feature
+    console.log("Opening audio transcription...");
+    alert("Audio transcription feature opened!");
+  };
+
   if (!minutes) {
     return (
       <Card>
@@ -116,12 +162,71 @@ export function MinutesDisplay({ minutes, isEditing, onEditToggle, onUpdateMinut
           <CardTitle className="text-2xl font-bold text-gray-800">{currentMinutes.title}</CardTitle>
           <CardDescription className="text-gray-600">Date: {currentMinutes.date}</CardDescription>
         </div>
-        <Button variant="outline" size="sm" onClick={onEditToggle}>
-          {isEditing ? <Eye className="mr-2 h-4 w-4" /> : <Pencil className="mr-2 h-4 w-4" />}
-          {isEditing ? "Preview" : "Edit"}
-        </Button>
+        <div className="flex space-x-2">
+          <Button 
+            variant="outline" 
+            size="sm" 
+            onClick={() => handleExportMinutes("pdf")}
+            disabled={isEditing}
+          >
+            <Download className="mr-2 h-4 w-4" />
+            Export PDF
+          </Button>
+          <Button 
+            variant="outline" 
+            size="sm" 
+            onClick={() => handleExportMinutes("docx")}
+            disabled={isEditing}
+          >
+            <Download className="mr-2 h-4 w-4" />
+            Export DOCX
+          </Button>
+          <Button 
+            variant="outline" 
+            size="sm" 
+            onClick={handleSaveMinutes}
+            disabled={isEditing}
+          >
+            <Save className="mr-2 h-4 w-4" />
+            Save
+          </Button>
+          <Button variant="outline" size="sm" onClick={onEditToggle}>
+            {isEditing ? <Eye className="mr-2 h-4 w-4" /> : <Pencil className="mr-2 h-4 w-4" />}
+            {isEditing ? "Preview" : "Edit"}
+          </Button>
+        </div>
       </CardHeader>
       <CardContent className="p-6">
+        {/* Pro Feature Indicators */}
+        {!isProUser && (
+          <div className="mb-6 space-y-3">
+            <ProFeatureIndicator 
+              featureName="Save minutes to your account" 
+              onUpgradeClick={onUpgradeClick} 
+            />
+            <ProFeatureIndicator 
+              featureName="Export minutes as PDF or DOCX" 
+              onUpgradeClick={onUpgradeClick} 
+            />
+            <ProFeatureIndicator 
+              featureName="Audio transcription" 
+              onUpgradeClick={onUpgradeClick} 
+            />
+          </div>
+        )}
+        
+        {/* Audio Transcription Button */}
+        <div className="mb-6">
+          <Button 
+            variant="outline" 
+            className="w-full"
+            onClick={handleAudioTranscription}
+          >
+            <Mic className="mr-2 h-4 w-4" />
+            Transcribe Audio Recording
+          </Button>
+        </div>
+
         <div className="prose max-w-none">
           {/* Attendees Section */}
           <EditableSection

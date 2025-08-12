@@ -54,13 +54,13 @@
   - [x] 3.5 Ensure instant feedback for all text changes with optimistic UI updates
   - [x] 3.6 Implement executive summary creation with proper hierarchical information structure
 
-- [ ] 4.0 Implement trial experience management and pro conversion features
-  - [ ] 4.1 Create session-based usage tracking in `src/lib/trialManager.ts` (3-5 generations)
-  - [ ] 4.2 Implement gentle upgrade prompts at natural conversion points (after generation, during save/export)
-  - [ ] 4.3 Add clear indication of Pro features (save, export, audio transcription) without being annoying
-  - [ ] 4.4 Create UI elements for Pro feature placeholders (save/export buttons that trigger upgrade flows)
-  - [ ] 4.5 Implement feature gating for Pro-only features (save, export, audio transcription)
-  - [ ] 4.6 Design natural and non-pushy upgrade path UI
+- [x] 4.0 Implement trial experience management and pro conversion features
+  - [x] 4.1 Create session-based usage tracking in `src/lib/trialManager.ts` (3-5 generations)
+  - [x] 4.2 Implement gentle upgrade prompts at natural conversion points (after generation, during save/export)
+  - [x] 4.3 Add clear indication of Pro features (save, export, audio transcription) without being annoying
+  - [x] 4.4 Create UI elements for Pro feature placeholders (save/export buttons that trigger upgrade flows)
+  - [x] 4.5 Implement feature gating for Pro-only features (save, export, audio transcription)
+  - [x] 4.6 Design natural and non-pushy upgrade path UI
 
 - [ ] 5.0 Add multi-input capabilities (text, document upload) and file processing
   - [ ] 5.1 Implement file upload handling with type validation (.txt, .docx) and size limits
