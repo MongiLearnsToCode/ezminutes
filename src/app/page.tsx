@@ -1,21 +1,33 @@
 "use client";
 
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { FileUpload } from "@/components/FileUpload";
+import { useMeetingState } from "@/hooks/useMeetingState";
 
 export default function Home() {
-  const [meetingInput, setMeetingInput] = useState("");
-  const [uploadedFile, setUploadedFile] = useState<File | null>(null);
+  const {
+    textInput,
+    uploadedFile,
+    isProcessing,
+    updateTextInput,
+    setUploadedFile,
+    setIsProcessing,
+  } = useMeetingState();
 
   const handleGenerate = () => {
     // Placeholder for generation logic
-    console.log("Generating minutes for:", meetingInput);
+    setIsProcessing(true);
+    console.log("Generating minutes for:", textInput);
     if (uploadedFile) {
       console.log("File uploaded:", uploadedFile.name);
     }
+    
+    // Simulate processing delay
+    setTimeout(() => {
+      setIsProcessing(false);
+    }, 2000);
   };
 
   const handleFileUpload = (file: File) => {
@@ -26,7 +38,7 @@ export default function Home() {
       const reader = new FileReader();
       reader.onload = (e) => {
         const content = e.target?.result as string;
-        setMeetingInput(prev => prev ? `${prev}
+        updateTextInput(prev => prev ? `${prev}
 ${content}` : content);
       };
       reader.readAsText(file);
@@ -71,16 +83,21 @@ Decision: Launch delayed to next Friday
 Action items:
 - John: Finish login by Thursday
 - Sarah: Share materials by Wednesday"
-              value={meetingInput}
-              onChange={(e) => setMeetingInput(e.target.value)}
+              value={textInput}
+              onChange={(e) => updateTextInput(e.target.value)}
               className="min-h-[200px] mb-4"
+              disabled={isProcessing}
             />
             <div className="flex justify-between items-center">
               <div className="text-sm text-gray-500">
                 Pro tip: Include names, decisions, and action items for best results
               </div>
-              <Button onClick={handleGenerate} size="lg">
-                Generate Minutes
+              <Button 
+                onClick={handleGenerate} 
+                size="lg"
+                disabled={isProcessing || (!textInput && !uploadedFile)}
+              >
+                {isProcessing ? "Processing..." : "Generate Minutes"}
               </Button>
             </div>
           </CardContent>
