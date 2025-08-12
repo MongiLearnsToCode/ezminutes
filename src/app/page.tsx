@@ -4,13 +4,37 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { FileUpload } from "@/components/FileUpload";
 
 export default function Home() {
   const [meetingInput, setMeetingInput] = useState("");
+  const [uploadedFile, setUploadedFile] = useState<File | null>(null);
 
   const handleGenerate = () => {
     // Placeholder for generation logic
     console.log("Generating minutes for:", meetingInput);
+    if (uploadedFile) {
+      console.log("File uploaded:", uploadedFile.name);
+    }
+  };
+
+  const handleFileUpload = (file: File) => {
+    setUploadedFile(file);
+    
+    // For text files, we can read the content and add it to the text input
+    if (file.type === 'text/plain') {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const content = e.target?.result as string;
+        setMeetingInput(prev => prev ? `${prev}
+${content}` : content);
+      };
+      reader.readAsText(file);
+    }
+  };
+
+  const handleFileRemove = () => {
+    setUploadedFile(null);
   };
 
   return (
@@ -27,12 +51,26 @@ export default function Home() {
           <CardHeader>
             <CardTitle>Meeting Input</CardTitle>
             <CardDescription>
-              Paste your messy meeting notes below and let AI magic happen
+              Paste your messy meeting notes below or upload a document
             </CardDescription>
           </CardHeader>
           <CardContent>
+            <FileUpload 
+              onFileUpload={handleFileUpload} 
+              onFileRemove={handleFileRemove} 
+              uploadedFile={uploadedFile} 
+            />
             <Textarea
-              placeholder="Paste your meeting notes here...&#10;&#10;Example:&#10;09:00 AM - Team standup&#10;John: Working on the login feature&#10;Sarah: Need to review the marketing materials&#10;Decision: Launch delayed to next Friday&#10;Action items:&#10;- John: Finish login by Thursday&#10;- Sarah: Share materials by Wednesday"
+              placeholder="Paste your meeting notes here...
+
+Example:
+09:00 AM - Team standup
+John: Working on the login feature
+Sarah: Need to review the marketing materials
+Decision: Launch delayed to next Friday
+Action items:
+- John: Finish login by Thursday
+- Sarah: Share materials by Wednesday"
               value={meetingInput}
               onChange={(e) => setMeetingInput(e.target.value)}
               className="min-h-[200px] mb-4"
