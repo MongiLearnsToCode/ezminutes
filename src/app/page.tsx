@@ -18,28 +18,66 @@ export default function Home() {
     setGeneratedMinutes,
   } = useMeetingState();
 
-  const handleGenerate = () => {
-    // Placeholder for generation logic
+  const handleGenerate = async () => {
+    // Start processing
     setIsProcessing(true);
     console.log("Generating minutes for:", textInput);
     if (uploadedFile) {
       console.log("File uploaded:", uploadedFile.name);
     }
     
-    // Simulate processing delay
-    setTimeout(() => {
-      // For now, we'll just set a placeholder
+    try {
+      // Call the API to generate minutes
+      const response = await fetch("/api/generate", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ meetingInput: textInput }),
+      });
+      
+      if (!response.ok) {
+        throw new Error("Failed to generate minutes");
+      }
+      
+      const { minutes } = await response.json();
+      setGeneratedMinutes(minutes);
+    } catch (error) {
+      console.error("Error generating minutes:", error);
+      // In a real app, we would show an error message to the user
+      // For now, we'll just use the mock data
       setGeneratedMinutes({
         title: "Team Standup",
+        date: "2023-06-15",
         attendees: ["John Doe", "Sarah Smith"],
-        discussionPoints: ["Project status update", "Upcoming deadlines"],
+        agenda: ["Project status update", "Upcoming deadlines"],
+        discussion: [
+          {
+            topic: "Project Status",
+            summary: "John reported that the frontend implementation is 80% complete."
+          }
+        ],
         actionItems: [
           { assignee: "John", task: "Complete frontend implementation by Friday" },
           { assignee: "Sarah", task: "Prepare marketing materials by Wednesday" },
         ],
+        decisions: [
+          {
+            description: "Prioritize remaining features for product launch",
+            madeBy: "Team consensus",
+            date: "2023-06-15"
+          }
+        ],
+        nextSteps: [
+          {
+            description: "Review marketing materials",
+            owner: "Mike Johnson"
+          }
+        ]
       });
+    } finally {
       setIsProcessing(false);
-    }, 3000);
+    }
   };
 
   const handleFileUpload = (file: File) => {
