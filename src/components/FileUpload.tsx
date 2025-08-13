@@ -73,6 +73,7 @@ export function FileUpload({ onFileUpload, onFileRemove, uploadedFile }: FileUpl
         onChange={handleFileInputChange}
         accept=".txt,.docx"
         className="hidden"
+        data-testid="file-input"
       />
       
       {uploadedFile ? (

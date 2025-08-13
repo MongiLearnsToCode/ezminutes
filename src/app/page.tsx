@@ -51,13 +51,28 @@ export default function Home() {
       // Record the generation
       recordGeneration();
       
+      // Prepare the input for the API
+      let inputForProcessing = textInput;
+      
+      // Process file content if there's an uploaded file
+      if (uploadedFile) {
+        try {
+          const { processFile } = await import('@/lib/fileProcessor');
+          const fileContent = await processFile(uploadedFile);
+          inputForProcessing = textInput ? `${textInput}\n\n${fileContent}` : fileContent;
+        } catch (fileError) {
+          console.error("Error processing file:", fileError);
+          // Continue with just the text input if file processing fails
+        }
+      }
+      
       // Call the API to generate minutes
       const response = await fetch("/api/generate", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ meetingInput: textInput }),
+        body: JSON.stringify({ meetingInput: inputForProcessing }),
       });
       
       if (!response.ok) {
@@ -107,17 +122,19 @@ export default function Home() {
   const handleFileUpload = (file: File) => {
     setUploadedFile(file);
     
-    // For text files, we can read the content and add it to the text input
-    if (file.type === 'text/plain') {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const content = e.target?.result as string;
-        updateTextInput(prev => prev ? `${prev}
+    // Process the file and add its content to the text input
+    import('@/lib/fileProcessor').then(({ processFile }) => {
+      processFile(file)
+        .then(content => {
+          updateTextInput(prev => prev ? `${prev}
 
 ${content}` : content);
-      };
-      reader.readAsText(file);
-    }
+        })
+        .catch(error => {
+          console.error('Error processing file:', error);
+          alert('Failed to process file. Please try another file.');
+        });
+    });
   };
 
   const handleFileRemove = () => {

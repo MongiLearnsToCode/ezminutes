@@ -62,10 +62,10 @@
   - [x] 4.5 Implement feature gating for Pro-only features (save, export, audio transcription)
   - [x] 4.6 Design natural and non-pushy upgrade path UI
 
-- [ ] 5.0 Add multi-input capabilities (text, document upload) and file processing
-  - [ ] 5.1 Implement file upload handling with type validation (.txt, .docx) and size limits
-  - [ ] 5.2 Integrate `mammoth` library for DOCX file parsing in `src/lib/fileProcessor.ts`
-  - [ ] 5.3 Add support for processing text files
-  - [ ] 5.4 Implement drag-and-drop functionality for file uploads
-  - [ ] 5.5 Create UI feedback for successful file uploads and processing
-  - [ ] 5.6 Add error handling for unsupported file types or processing failures
+- [x] 5.0 Add multi-input capabilities (text, document upload) and file processing
+  - [x] 5.1 Implement file upload handling with type validation (.txt, .docx) and size limits
+  - [x] 5.2 Integrate `mammoth` library for DOCX file parsing in `src/lib/fileProcessor.ts`
+  - [x] 5.3 Add support for processing text files
+  - [x] 5.4 Implement drag-and-drop functionality for file uploads
+  - [x] 5.5 Create UI feedback for successful file uploads and processing
+  - [x] 5.6 Add error handling for unsupported file types or processing failures

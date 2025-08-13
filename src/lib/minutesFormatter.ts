@@ -1,1 +1,78 @@
-import { MeetingMinutes } from \"@/lib/aiProcessor\";\n\nexport function generateExecutiveSummary(minutes: MeetingMinutes): string {\n  // Create an executive summary based on the meeting minutes\n  const summaryLines: string[] = [];\n  \n  // Add meeting title and date\n  summaryLines.push(`Meeting: ${minutes.title}`);\n  if (minutes.date && minutes.date !== \"Unknown\") {\n    summaryLines.push(`Date: ${minutes.date}`);\n  }\n  \n  // Add attendees\n  if (minutes.attendees && minutes.attendees.length > 0) {\n    summaryLines.push(`Attendees: ${minutes.attendees.join(\", \")}`);\n  }\n  \n  // Add key discussion points\n  if (minutes.discussion && minutes.discussion.length > 0) {\n    summaryLines.push(\"\\nKey Discussion Points:\");\n    minutes.discussion.slice(0, 3).forEach(point => {\n      summaryLines.push(`• ${point.topic}: ${point.summary}`);\n    });\n  }\n  \n  // Add key decisions\n  if (minutes.decisions && minutes.decisions.length > 0) {\n    summaryLines.push(\"\\nKey Decisions:\");\n    minutes.decisions.slice(0, 3).forEach(decision => {\n      summaryLines.push(`• ${decision.description}`);\n    });\n  }\n  \n  // Add action items\n  if (minutes.actionItems && minutes.actionItems.length > 0) {\n    summaryLines.push(\"\\nAction Items:\");\n    minutes.actionItems.slice(0, 5).forEach(item => {\n      let actionLine = `• ${item.assignee}: ${item.task}`;\n      if (item.deadline) {\n        actionLine += ` (Deadline: ${item.deadline})`;\n      }\n      summaryLines.push(actionLine);\n    });\n  }\n  \n  // Add next steps\n  if (minutes.nextSteps && minutes.nextSteps.length > 0) {\n    summaryLines.push(\"\\nNext Steps:\");\n    minutes.nextSteps.slice(0, 3).forEach(step => {\n      let stepLine = `• ${step.owner}: ${step.description}`;\n      if (step.deadline) {\n        stepLine += ` (Deadline: ${step.deadline})`;\n      }\n      summaryLines.push(stepLine);\n    });\n  }\n  \n  return summaryLines.join(\"\\n\");\n}\n\nexport function createHierarchicalStructure(minutes: MeetingMinutes): any {\n  // Create a hierarchical structure for the minutes\n  return {\n    title: minutes.title,\n    metadata: {\n      date: minutes.date,\n      attendees: minutes.attendees,\n      agenda: minutes.agenda,\n    },\n    executiveSummary: generateExecutiveSummary(minutes),\n    mainContent: {\n      discussionPoints: minutes.discussion,\n      decisions: minutes.decisions,\n      actionItems: minutes.actionItems,\n      nextSteps: minutes.nextSteps,\n    }\n  };\n}
+import { MeetingMinutes } from "@/lib/aiProcessor";
+
+export function generateExecutiveSummary(minutes: MeetingMinutes): string {
+  // Create an executive summary based on the meeting minutes
+  const summaryLines: string[] = [];
+  
+  // Add meeting title and date
+  summaryLines.push(`Meeting: ${minutes.title}`);
+  if (minutes.date && minutes.date !== "Unknown") {
+    summaryLines.push(`Date: ${minutes.date}`);
+  }
+  
+  // Add attendees
+  if (minutes.attendees && minutes.attendees.length > 0) {
+    summaryLines.push(`Attendees: ${minutes.attendees.join(", ")}`);
+  }
+  
+  // Add key discussion points
+  if (minutes.discussion && minutes.discussion.length > 0) {
+    summaryLines.push("\nKey Discussion Points:");
+    minutes.discussion.slice(0, 3).forEach(point => {
+      summaryLines.push(`• ${point.topic}: ${point.summary}`);
+    });
+  }
+  
+  // Add key decisions
+  if (minutes.decisions && minutes.decisions.length > 0) {
+    summaryLines.push("\nKey Decisions:");
+    minutes.decisions.slice(0, 3).forEach(decision => {
+      summaryLines.push(`• ${decision.description}`);
+    });
+  }
+  
+  // Add action items
+  if (minutes.actionItems && minutes.actionItems.length > 0) {
+    summaryLines.push("\nAction Items:");
+    minutes.actionItems.slice(0, 5).forEach(item => {
+      let actionLine = `• ${item.assignee}: ${item.task}`;
+      if (item.deadline) {
+        actionLine += ` (Deadline: ${item.deadline})`;
+      }
+      summaryLines.push(actionLine);
+    });
+  }
+  
+  // Add next steps
+  if (minutes.nextSteps && minutes.nextSteps.length > 0) {
+    summaryLines.push("\nNext Steps:");
+    minutes.nextSteps.slice(0, 3).forEach(step => {
+      let stepLine = `• ${step.owner}: ${step.description}`;
+      if (step.deadline) {
+        stepLine += ` (Deadline: ${step.deadline})`;
+      }
+      summaryLines.push(stepLine);
+    });
+  }
+  
+  return summaryLines.join("\n");
+}
+
+export function createHierarchicalStructure(minutes: MeetingMinutes): any {
+  // Create a hierarchical structure for the minutes
+  return {
+    title: minutes.title,
+    metadata: {
+      date: minutes.date,
+      attendees: minutes.attendees,
+      agenda: minutes.agenda,
+    },
+    executiveSummary: generateExecutiveSummary(minutes),
+    mainContent: {
+      discussionPoints: minutes.discussion,
+      decisions: minutes.decisions,
+      actionItems: minutes.actionItems,
+      nextSteps: minutes.nextSteps,
+    }
+  };
+}
