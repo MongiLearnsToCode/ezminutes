@@ -30,8 +30,8 @@ const nextConfig: NextConfig = {
   
   // Configure experimental features
   experimental: {
-    // Optimize CSS
-    optimizeCss: true,
+    // Disable CSS optimization for now to fix build issues
+    // optimizeCss: true,
     // Enable scroll restoration
     scrollRestoration: true,
   },
