@@ -1,43 +1,23 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
+import { z } from "zod";
+import { meetingMinutesSchema, MeetingMinutes } from "@/lib/schemas/meetingSchema";
+import { meetingInputSchema } from "@/lib/schemas/trialSchema";
+import { validateAndSanitizeMeetingInput } from "@/lib/inputSanitizer";
+import { startAITiming } from "@/lib/performanceMonitor";
+import { validateEnvironment } from "@/lib/envValidator";
+
+// Re-export MeetingMinutes type for convenience
+export type { MeetingMinutes };
+
+// Validate environment variables at startup
+if (typeof window === 'undefined') {
+  // Only run on server-side
+  validateEnvironment();
+}
 
 // Initialize the Google Generative AI client
 // Make sure to set the GEMINI_API_KEY environment variable
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");
-
-// Define the structure of our meeting minutes
-export interface MeetingMinutes {
-  title: string;
-  date: string;
-  attendees: string[];
-  agenda: string[];
-  discussion: DiscussionPoint[];
-  actionItems: ActionItem[];
-  decisions: Decision[];
-  nextSteps: NextStep[];
-}
-
-export interface DiscussionPoint {
-  topic: string;
-  summary: string;
-}
-
-export interface ActionItem {
-  assignee: string;
-  task: string;
-  deadline?: string;
-}
-
-export interface Decision {
-  description: string;
-  madeBy: string;
-  date: string;
-}
-
-export interface NextStep {
-  description: string;
-  owner: string;
-  deadline?: string;
-}
 
 // Create a prompt template for generating meeting minutes
 const createPrompt = (meetingInput: string): string => {
@@ -97,36 +77,38 @@ const createPrompt = (meetingInput: string): string => {
   `;
 };
 
-// Function to validate the generated minutes structure
-const validateMinutes = (minutes: any): minutes is MeetingMinutes => {
-  return (
-    typeof minutes === 'object' &&
-    typeof minutes.title === 'string' &&
-    typeof minutes.date === 'string' &&
-    Array.isArray(minutes.attendees) &&
-    Array.isArray(minutes.agenda) &&
-    Array.isArray(minutes.discussion) &&
-    Array.isArray(minutes.actionItems) &&
-    Array.isArray(minutes.decisions) &&
-    Array.isArray(minutes.nextSteps)
-  );
+// Function to validate the generated minutes structure using Zod
+const validateMinutesWithZod = (minutes: any): MeetingMinutes => {
+  try {
+    return meetingMinutesSchema.parse(minutes);
+  } catch (error) {
+    console.error("Zod validation error:", error);
+    throw new Error("AI response does not match expected structure. Please try again.");
+  }
 };
 
 export async function generateMeetingMinutes(meetingInput: string): Promise<MeetingMinutes> {
-  // Validate input
-  if (!meetingInput || typeof meetingInput !== "string") {
-    throw new Error("Invalid meeting input provided");
-  }
-
-  // Check if input is too short
-  if (meetingInput.trim().length < 10) {
-    throw new Error("Meeting input is too short. Please provide more details.");
-  }
-
+  // Start timing the operation
+  const stopTiming = startAITiming();
+  
   try {
+    // Validate and sanitize input using our new utility
+    const sanitizedInput = validateAndSanitizeMeetingInput(meetingInput);
+    
+    // Validate input using Zod schema
+    try {
+      meetingInputSchema.parse({ meetingInput: sanitizedInput });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        throw new Error(error.issues[0].message);
+      }
+      throw new Error("Invalid meeting input provided");
+    }
+
     // In development mode, return mock data for testing
     if (process.env.NODE_ENV === "development") {
       console.log("In development mode - returning mock response");
+      stopTiming(true, { mock: true });
       return {
         title: "Team Standup",
         date: "2023-06-15",
@@ -175,7 +157,7 @@ export async function generateMeetingMinutes(meetingInput: string): Promise<Meet
     const model = genAI.getGenerativeModel({ model: "gemini-pro" });
     
     // Create the prompt
-    const prompt = createPrompt(meetingInput);
+    const prompt = createPrompt(sanitizedInput);
     
     // Generate content with a timeout to ensure we meet the 10-second requirement
     const timeoutPromise = new Promise((_, reject) => 
@@ -200,14 +182,18 @@ export async function generateMeetingMinutes(meetingInput: string): Promise<Meet
       throw new Error("Failed to parse AI response. Please try again.");
     }
     
-    // Validate the structure of the parsed minutes
-    if (!validateMinutes(minutes)) {
-      throw new Error("AI response does not match expected structure. Please try again.");
-    }
+    // Validate the structure of the parsed minutes using Zod
+    const validatedMinutes = validateMinutesWithZod(minutes);
     
-    return minutes;
+    // Stop timing with success
+    stopTiming(true, { inputLength: sanitizedInput.length, outputLength: JSON.stringify(validatedMinutes).length });
+    
+    return validatedMinutes;
   } catch (error: any) {
     console.error("Error generating meeting minutes:", error);
+    
+    // Stop timing with failure
+    stopTiming(false, { error: error.message });
     
     // Handle specific error cases
     if (error.message.includes("API_KEY")) {

@@ -1,14 +1,16 @@
 // src/lib/trialManager.ts
-import { MeetingMinutes } from "@/lib/aiProcessor";
-
-export interface TrialState {
-  generationCount: number;
-  maxGenerations: number;
-  isProUser: boolean;
-  trialActive: boolean;
-}
+import { z } from "zod";
+import { trialStateSchema, TrialState } from "@/lib/schemas/trialSchema";
 
 const MAX_FREE_GENERATIONS = 3;
+
+// Zod schema for validating data loaded from localStorage
+const savedTrialStateSchema = z.object({
+  generationCount: z.number(),
+  maxGenerations: z.number(),
+  isProUser: z.boolean(),
+  trialActive: z.boolean(),
+});
 
 class TrialManager {
   private trialState: TrialState;
@@ -30,7 +32,14 @@ class TrialManager {
     
     try {
       const saved = localStorage.getItem("easyMinutesTrialState");
-      return saved ? JSON.parse(saved) : null;
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        // Validate the loaded state with Zod
+        const validatedState = savedTrialStateSchema.parse(parsed);
+        // Validate the complete state with our main schema
+        return trialStateSchema.parse(validatedState);
+      }
+      return null;
     } catch (error) {
       console.error("Error loading trial state:", error);
       return null;
@@ -42,6 +51,8 @@ class TrialManager {
     if (typeof window === "undefined") return;
     
     try {
+      // Validate the state before saving
+      trialStateSchema.parse(this.trialState);
       localStorage.setItem("easyMinutesTrialState", JSON.stringify(this.trialState));
     } catch (error) {
       console.error("Error saving trial state:", error);
@@ -72,7 +83,8 @@ class TrialManager {
     }
     
     this.saveTrialState();
-    return { ...this.trialState };
+    // Validate before returning
+    return trialStateSchema.parse({ ...this.trialState });
   }
 
   // Upgrade the user to Pro
@@ -84,7 +96,8 @@ class TrialManager {
 
   // Get current trial state
   public getTrialState(): TrialState {
-    return { ...this.trialState };
+    // Validate before returning
+    return trialStateSchema.parse({ ...this.trialState });
   }
 
   // Reset trial (for testing purposes)
@@ -121,3 +134,6 @@ class TrialManager {
 
 // Export a singleton instance
 export const trialManager = new TrialManager();
+
+// Re-export TrialState type for convenience
+export type { TrialState } from "@/lib/schemas/trialSchema";

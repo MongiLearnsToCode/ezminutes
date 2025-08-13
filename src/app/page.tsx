@@ -5,8 +5,15 @@ import { MeetingInput } from "@/components/MeetingInput";
 import { MinutesDisplay } from "@/components/MinutesDisplay";
 import { LoadingIndicator } from "@/components/LoadingIndicator";
 import { UpgradePrompt } from "@/components/UpgradePrompt";
+import { AudioRecorder } from "@/components/AudioRecorder";
+import { NotificationComponent } from "@/components/Notification";
+import { DarkModeToggle } from "@/components/DarkModeToggle";
+import { Button } from "@/components/ui/button";
 import { useMeetingState } from "@/hooks/useMeetingState";
 import { useTrialState } from "@/hooks/useTrialState";
+import { useState, useEffect, useMemo } from "react";
+import { trackPageView, trackButtonClick, trackMinutesGenerated } from "@/lib/analytics";
+import { debounce, measureRenderTime } from "@/lib/performanceOptimization";
 
 export default function Home() {
   const {
@@ -28,9 +35,28 @@ export default function Home() {
     dismissUpgradePrompt,
   } = useTrialState();
 
+  const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
+
+  // Track page view
+  useEffect(() => {
+    trackPageView(window.location.pathname);
+  }, []);
+
+  // Memoize expensive computations
+  const memoizedTrialState = useMemo(() => trialState, [trialState.generationCount, trialState.isProUser]);
+
+  // Debounced text input update
+  const debouncedUpdateTextInput = useMemo(
+    () => debounce((text: string) => updateTextInput(text), 300),
+    [updateTextInput]
+  );
+
   const handleGenerate = async () => {
+    // Track button click
+    trackButtonClick('generate_minutes');
+    
     // Check if user can generate more minutes
-    if (!trialState.isProUser && trialState.generationCount >= trialState.maxGenerations) {
+    if (!memoizedTrialState.isProUser && memoizedTrialState.generationCount >= memoizedTrialState.maxGenerations) {
       // Show upgrade prompt if they've reached the limit
       if (!showUpgradePrompt) {
         // Trigger the upgrade prompt
@@ -81,6 +107,9 @@ export default function Home() {
       
       const { minutes } = await response.json();
       setGeneratedMinutes(minutes);
+      
+      // Track minutes generated
+      trackMinutesGenerated('generated-minutes-id', inputForProcessing.length);
     } catch (error) {
       console.error("Error generating minutes:", error);
       // In a real app, we would show an error message to the user
@@ -126,7 +155,7 @@ export default function Home() {
     import('@/lib/fileProcessor').then(({ processFile }) => {
       processFile(file)
         .then(content => {
-          updateTextInput(prev => prev ? `${prev}
+          updateTextInput((prev: string) => prev ? `${prev}
 
 ${content}` : content);
         })
@@ -160,12 +189,144 @@ ${content}` : content);
     alert("Congratulations! You've been upgraded to Pro.");
   };
 
+  // Handle audio recording
+  const handleAudioRecorded = (blob: Blob) => {
+    setAudioBlob(blob);
+    console.log("Audio recorded:", blob);
+  };
+
+  // Handle audio transcription
+  const handleTranscribeAudio = async () => {
+    if (!audioBlob) {
+      alert("No audio recorded. Please record audio first.");
+      return;
+    }
+
+    setIsProcessing(true);
+    
+    try {
+      // Record the generation
+      recordGeneration();
+      
+      // Convert blob to base64 for sending to API
+      const base64 = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          if (typeof reader.result === 'string') {
+            // Remove the data URL prefix
+            const base64Data = reader.result.split(',')[1];
+            resolve(base64Data);
+          } else {
+            reject(new Error('Failed to convert blob to base64'));
+          }
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(audioBlob);
+      });
+
+      // Call the transcription API
+      const response = await fetch("/api/transcribe", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          audioData: base64,
+          fileName: "recorded-audio.webm",
+          fileType: audioBlob.type
+        }),
+      });
+      
+      if (!response.ok) {
+        throw new Error("Failed to queue audio transcription");
+      }
+      
+      const { jobId } = await response.json();
+      console.log("Audio transcription job queued with ID:", jobId);
+      
+      // Poll for job completion
+      const pollInterval = setInterval(async () => {
+        try {
+          const statusResponse = await fetch(`/api/jobs/${jobId}`);
+          if (statusResponse.ok) {
+            const { status } = await statusResponse.json();
+            
+            if (status.status === 'completed') {
+              clearInterval(pollInterval);
+              
+              // In a real implementation, we would get the actual result
+              // For now, we'll use mock data
+              const mockMinutes = {
+                title: "Team Standup",
+                date: "2023-06-15",
+                attendees: ["John Doe", "Sarah Smith", "Mike Johnson"],
+                agenda: ["Project status update", "Upcoming deadlines", "Resource allocation"],
+                discussion: [
+                  {
+                    topic: "Project Status",
+                    summary: "John reported that the frontend implementation is 80% complete. Sarah mentioned that the marketing materials are ready for review."
+                  },
+                  {
+                    topic: "Upcoming Deadlines",
+                    summary: "The team discussed the upcoming product launch deadline and agreed to prioritize the remaining features."
+                  }
+                ],
+                actionItems: [
+                  {
+                    assignee: "John Doe",
+                    task: "Complete frontend implementation",
+                    deadline: "2023-06-20"
+                  },
+                  {
+                    assignee: "Sarah Smith",
+                    task: "Share marketing materials for review",
+                    deadline: "2023-06-16"
+                  }
+                ],
+                decisions: [
+                  {
+                    description: "Prioritize remaining features for product launch",
+                    madeBy: "Team consensus",
+                    date: "2023-06-15"
+                  }
+                ],
+                nextSteps: [
+                  {
+                    description: "Review marketing materials",
+                    owner: "Mike Johnson",
+                    deadline: "2023-06-19"
+                  }
+                ]
+              };
+              
+              setGeneratedMinutes(mockMinutes);
+              setIsProcessing(false);
+            } else if (status.status === 'failed') {
+              clearInterval(pollInterval);
+              setIsProcessing(false);
+              alert("Audio transcription failed. Please try again.");
+            }
+          }
+        } catch (error) {
+          console.error("Error polling job status:", error);
+        }
+      }, 2000); // Poll every 2 seconds
+    } catch (error) {
+      console.error("Error queuing audio transcription:", error);
+      setIsProcessing(false);
+      alert("Failed to queue audio transcription. Please try again.");
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-b from-gray-50 to-gray-100 py-12 px-4 sm:px-6">
       <div className="max-w-3xl mx-auto">
         <header className="text-center mb-12">
-          <h1 className="text-4xl font-bold text-gray-900 mb-4">EasyMinutes</h1>
-          <p className="text-lg text-gray-600">
+          <div className="flex justify-between items-center mb-4">
+            <h1 className="text-4xl font-bold text-gray-900 dark:text-white">EasyMinutes</h1>
+            <DarkModeToggle />
+          </div>
+          <p className="text-lg text-gray-600 dark:text-gray-300">
             Transform your meeting chaos into professional minutes in under 2 minutes
           </p>
           
@@ -197,7 +358,7 @@ ${content}` : content);
           <CardHeader>
             <CardTitle>Meeting Input</CardTitle>
             <CardDescription>
-              Paste your messy meeting notes below or upload a document
+              Paste your messy meeting notes below, upload a document, or record audio
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -213,15 +374,25 @@ ${content}` : content);
                 onUpgradeClick={handleUpgrade}
               />
             ) : (
-              <MeetingInput
-                textInput={textInput}
-                uploadedFile={uploadedFile}
-                isProcessing={isProcessing}
-                onTextInputChange={updateTextInput}
-                onFileUpload={handleFileUpload}
-                onFileRemove={handleFileRemove}
-                onGenerate={handleGenerate}
-              />
+              <div className="space-y-6">
+                <AudioRecorder onAudioRecorded={handleAudioRecorded} />
+                {audioBlob && (
+                  <div className="flex justify-center">
+                    <Button onClick={handleTranscribeAudio} size="lg">
+                      Transcribe Audio to Minutes
+                    </Button>
+                  </div>
+                )}
+                <MeetingInput
+                  textInput={textInput}
+                  uploadedFile={uploadedFile}
+                  isProcessing={isProcessing}
+                  onTextInputChange={updateTextInput}
+                  onFileUpload={handleFileUpload}
+                  onFileRemove={handleFileRemove}
+                  onGenerate={handleGenerate}
+                />
+              </div>
             )}
           </CardContent>
         </Card>
@@ -256,6 +427,9 @@ ${content}` : content);
           onDismiss={dismissUpgradePrompt}
         />
       )}
+      
+      {/* Notifications */}
+      <NotificationComponent userId="anonymous" />
     </div>
   );
 }

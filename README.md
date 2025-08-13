@@ -1,5 +1,29 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Security
+
+This project includes several security features:
+- Environment variable validation at startup
+- Rate limiting on API endpoints
+- Webhook signature verification
+- Input validation and sanitization
+- Secure file upload handling
+
+For a detailed security review, see [SECURITY_REVIEW.md](SECURITY_REVIEW.md).
+
+## Environment Variables
+
+Before running the application, you need to set up the required environment variables:
+
+1. Copy the `.env.example` file to `.env.local`:
+   ```bash
+   cp .env.example .env.local
+   ```
+
+2. Update the values in `.env.local` with your actual API keys and configuration.
+
+The application will validate all required environment variables at startup and exit with an error if any are missing or invalid.
+
 ## Getting Started
 
 First, run the development server:

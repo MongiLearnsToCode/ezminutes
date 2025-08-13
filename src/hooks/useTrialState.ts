@@ -1,6 +1,7 @@
 // src/hooks/useTrialState.ts
 import { useState, useEffect } from "react";
 import { trialManager, TrialState } from "@/lib/trialManager";
+import { trackUpgradeCompleted } from "@/lib/analytics";
 
 export function useTrialState() {
   const [trialState, setTrialState] = useState<TrialState>(trialManager.getTrialState());
@@ -35,6 +36,9 @@ export function useTrialState() {
     trialManager.upgradeToPro();
     setTrialState(trialManager.getTrialState());
     setShowUpgradePrompt(false);
+    
+    // Track upgrade completed
+    trackUpgradeCompleted('pro');
   };
 
   // Dismiss upgrade prompt

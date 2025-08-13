@@ -3,6 +3,7 @@
 import { FileUpload } from "@/components/FileUpload";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
+import { trackButtonClick } from "@/lib/analytics";
 
 interface MeetingInputProps {
   textInput: string;
@@ -23,6 +24,13 @@ export function MeetingInput({
   onFileRemove,
   onGenerate,
 }: MeetingInputProps) {
+  const handleGenerateClick = () => {
+    // Track button click
+    trackButtonClick('generate_minutes');
+    
+    onGenerate();
+  };
+
   return (
     <div className="space-y-6">
       <FileUpload 
@@ -42,7 +50,7 @@ export function MeetingInput({
           Pro tip: Include names, decisions, and action items for best results
         </div>
         <Button 
-          onClick={onGenerate} 
+          onClick={handleGenerateClick} 
           size="lg"
           disabled={isProcessing || (!textInput && !uploadedFile)}
         >

@@ -2,6 +2,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { useState } from "react";
+import { trackButtonClick, trackUpgradeClicked } from "@/lib/analytics";
 
 interface UpgradePromptProps {
   message: string;
@@ -11,6 +12,23 @@ interface UpgradePromptProps {
 
 export function UpgradePrompt({ message, onUpgrade, onDismiss }: UpgradePromptProps) {
   const [isHovering, setIsHovering] = useState(false);
+
+  const handleUpgrade = () => {
+    // Track button click
+    trackButtonClick('upgrade_to_pro');
+    
+    // Track upgrade clicked
+    trackUpgradeClicked('pro');
+    
+    onUpgrade();
+  };
+
+  const handleDismiss = () => {
+    // Track button click
+    trackButtonClick('dismiss_upgrade');
+    
+    onDismiss();
+  };
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
@@ -51,7 +69,7 @@ export function UpgradePrompt({ message, onUpgrade, onDismiss }: UpgradePromptPr
         <CardFooter className="flex flex-col sm:flex-row gap-2">
           <Button 
             className="w-full sm:w-auto"
-            onClick={onUpgrade}
+            onClick={handleUpgrade}
             onMouseEnter={() => setIsHovering(true)}
             onMouseLeave={() => setIsHovering(false)}
           >
@@ -60,7 +78,7 @@ export function UpgradePrompt({ message, onUpgrade, onDismiss }: UpgradePromptPr
           <Button 
             variant="outline" 
             className="w-full sm:w-auto"
-            onClick={onDismiss}
+            onClick={handleDismiss}
           >
             Maybe Later
           </Button>

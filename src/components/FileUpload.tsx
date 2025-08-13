@@ -4,6 +4,8 @@ import { useState, useRef, DragEvent } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Upload, FileText, X } from "lucide-react";
+import { processFile } from "@/lib/fileProcessor";
+import { trackFileUpload, trackButtonClick } from "@/lib/analytics";
 
 interface FileUploadProps {
   onFileUpload: (file: File) => void;
@@ -13,6 +15,7 @@ interface FileUploadProps {
 
 export function FileUpload({ onFileUpload, onFileRemove, uploadedFile }: FileUploadProps) {
   const [isDragging, setIsDragging] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleDragOver = (e: DragEvent<HTMLDivElement>) => {
@@ -41,27 +44,34 @@ export function FileUpload({ onFileUpload, onFileRemove, uploadedFile }: FileUpl
     }
   };
 
-  const handleFile = (file: File) => {
-    // Check file type
-    const validTypes = ['text/plain', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
-    if (!validTypes.includes(file.type)) {
-      alert('Please upload a .txt or .docx file');
-      return;
+  const handleFile = async (file: File) => {
+    try {
+      // Reset any previous errors
+      setError(null);
+      
+      // Process the file to validate it
+      await processFile(file);
+      
+      // Track file upload
+      trackFileUpload(file.type, file.size);
+      
+      // If validation passes, proceed with upload
+      onFileUpload(file);
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "Failed to process file";
+      setError(errorMessage);
+      console.error("File validation error:", error);
     }
-    
-    // Check file size (limit to 5MB)
-    if (file.size > 5 * 1024 * 1024) {
-      alert('File size exceeds 5MB limit');
-      return;
-    }
-    
-    onFileUpload(file);
   };
 
   const removeFile = () => {
+    // Track button click
+    trackButtonClick('remove_file');
+    
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
+    setError(null);
     onFileRemove();
   };
 
@@ -75,6 +85,12 @@ export function FileUpload({ onFileUpload, onFileRemove, uploadedFile }: FileUpl
         className="hidden"
         data-testid="file-input"
       />
+      
+      {error && (
+        <div className="text-red-500 text-sm mb-2 p-2 bg-red-50 border border-red-200 rounded">
+          {error}
+        </div>
+      )}
       
       {uploadedFile ? (
         <Card className="border border-green-200 bg-green-50">

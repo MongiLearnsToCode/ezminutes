@@ -4,7 +4,7 @@ import { FileUpload } from './FileUpload';
 // Mock the Button and Card components from shadcn/ui
 jest.mock('@/components/ui/button', () => ({
   Button: (props: any) => {
-    const { children, onClick, ...rest } = props;
+    const { children, onClick, variant, size, type, ...rest } = props;
     return (
       <button onClick={onClick} {...rest}>
         {children}
@@ -31,6 +31,26 @@ jest.mock('lucide-react', () => ({
   X: () => <div data-testid="x-icon" />,
 }));
 
+// Mock the fileProcessor to control validation
+jest.mock('@/lib/fileProcessor', () => ({
+  processFile: jest.fn().mockImplementation((file) => {
+    // If it's our test file for valid case, resolve successfully
+    if (file.name === 'test.txt') {
+      return Promise.resolve('test content');
+    }
+    // If it's our test file for invalid type, reject with specific error
+    if (file.name === 'test.pdf') {
+      return Promise.reject(new Error('Unsupported file type. Please upload a .txt or .docx file'));
+    }
+    // If it's our test file for size limit, reject with specific error
+    if (file.name === 'large.txt') {
+      return Promise.reject(new Error('File size exceeds 5MB limit'));
+    }
+    // Default case
+    return Promise.resolve('test content');
+  })
+}));
+
 describe('FileUpload', () => {
   const mockOnFileUpload = jest.fn();
   const mockOnFileRemove = jest.fn();
@@ -54,8 +74,11 @@ describe('FileUpload', () => {
   });
 
   it('shows uploaded file when provided', () => {
-    const file = new File(['content'], 'test.txt', { type: 'text/plain' });
-    Object.defineProperty(file, 'size', { value: 1024 });
+    const file = {
+      name: 'test.txt',
+      size: 1024,
+      type: 'text/plain'
+    } as File;
 
     render(
       <FileUpload
@@ -69,7 +92,10 @@ describe('FileUpload', () => {
     expect(screen.getByText('1.00 KB')).toBeInTheDocument();
   });
 
-  it('calls onFileUpload when a valid file is selected', () => {
+  it('calls onFileUpload when a valid file is selected', async () => {
+    const { processFile } = require('@/lib/fileProcessor');
+    processFile.mockResolvedValue('test content');
+
     render(
       <FileUpload
         onFileUpload={mockOnFileUpload}
@@ -78,7 +104,14 @@ describe('FileUpload', () => {
       />
     );
 
-    const file = new File(['content'], 'test.txt', { type: 'text/plain' });
+    const file = {
+      name: 'test.txt',
+      size: 1024,
+      type: 'text/plain',
+      text: jest.fn().mockResolvedValue('test content'),
+      arrayBuffer: jest.fn().mockResolvedValue(new ArrayBuffer(1024))
+    } as any as File;
+    
     const input = screen.getByTestId('file-input');
     
     // Mock the files property
@@ -88,11 +121,16 @@ describe('FileUpload', () => {
 
     fireEvent.change(input);
 
+    // Wait for async validation
+    await screen.findByText('test.txt');
+    
+    // The file should be uploaded after validation
     expect(mockOnFileUpload).toHaveBeenCalledWith(file);
   });
 
-  it('rejects files with unsupported types', () => {
-    window.alert = jest.fn();
+  it('shows error message for files with unsupported types', async () => {
+    const { processFile } = require('@/lib/fileProcessor');
+    processFile.mockRejectedValue(new Error('Unsupported file type. Please upload a .txt or .docx file'));
 
     render(
       <FileUpload
@@ -102,7 +140,14 @@ describe('FileUpload', () => {
       />
     );
 
-    const file = new File(['content'], 'test.pdf', { type: 'application/pdf' });
+    const file = {
+      name: 'test.pdf',
+      size: 1024,
+      type: 'application/pdf',
+      text: jest.fn().mockResolvedValue('test content'),
+      arrayBuffer: jest.fn().mockResolvedValue(new ArrayBuffer(1024))
+    } as any as File;
+    
     const input = screen.getByTestId('file-input');
     
     Object.defineProperty(input, 'files', {
@@ -111,12 +156,16 @@ describe('FileUpload', () => {
 
     fireEvent.change(input);
 
-    expect(window.alert).toHaveBeenCalledWith('Please upload a .txt or .docx file');
+    // Wait for error message to appear
+    expect(await screen.findByText('Unsupported file type. Please upload a .txt or .docx file')).toBeInTheDocument();
+    
+    // onFileUpload should not be called
     expect(mockOnFileUpload).not.toHaveBeenCalled();
   });
 
-  it('rejects files that exceed size limit', () => {
-    window.alert = jest.fn();
+  it('shows error message for files that exceed size limit', async () => {
+    const { processFile } = require('@/lib/fileProcessor');
+    processFile.mockRejectedValue(new Error('File size exceeds 5MB limit'));
 
     render(
       <FileUpload
@@ -127,7 +176,14 @@ describe('FileUpload', () => {
     );
 
     // Create a file larger than 5MB
-    const largeFile = new File([new ArrayBuffer(6 * 1024 * 1024)], 'large.txt', { type: 'text/plain' });
+    const largeFile = {
+      name: 'large.txt',
+      size: 6 * 1024 * 1024,
+      type: 'text/plain',
+      text: jest.fn().mockResolvedValue('test content'),
+      arrayBuffer: jest.fn().mockResolvedValue(new ArrayBuffer(6 * 1024 * 1024))
+    } as any as File;
+    
     const input = screen.getByTestId('file-input');
     
     Object.defineProperty(input, 'files', {
@@ -136,13 +192,19 @@ describe('FileUpload', () => {
 
     fireEvent.change(input);
 
-    expect(window.alert).toHaveBeenCalledWith('File size exceeds 5MB limit');
+    // Wait for error message to appear
+    expect(await screen.findByText('File size exceeds 5MB limit')).toBeInTheDocument();
+    
+    // onFileUpload should not be called
     expect(mockOnFileUpload).not.toHaveBeenCalled();
   });
 
   it('calls onFileRemove when remove button is clicked', () => {
-    const file = new File(['content'], 'test.txt', { type: 'text/plain' });
-    Object.defineProperty(file, 'size', { value: 1024 });
+    const file = {
+      name: 'test.txt',
+      size: 1024,
+      type: 'text/plain'
+    } as File;
 
     render(
       <FileUpload

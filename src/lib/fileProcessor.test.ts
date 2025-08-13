@@ -3,14 +3,20 @@ import { processDocxFile, processTextFile, processFile } from './fileProcessor';
 // Mock file data for testing
 const mockTextContent = 'This is a test text file content';
 const mockTextFile = {
+  name: 'test.txt',
+  size: 100,
+  type: 'text/plain',
   text: jest.fn().mockResolvedValue(mockTextContent),
-  type: 'text/plain'
+  arrayBuffer: jest.fn().mockResolvedValue(new ArrayBuffer(100))
 };
 
 const mockDocxContent = 'Extracted DOCX content';
 const mockDocxFile = {
-  arrayBuffer: jest.fn().mockResolvedValue(new ArrayBuffer(100)),
-  type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+  name: 'test.docx',
+  size: 200,
+  type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  text: jest.fn().mockResolvedValue(''),
+  arrayBuffer: jest.fn().mockResolvedValue(new ArrayBuffer(200))
 };
 
 // Mock the mammoth library
@@ -28,11 +34,14 @@ describe('fileProcessor', () => {
     it('should handle errors when processing text files', async () => {
       // Create a mock file that will throw an error when reading
       const errorFile = {
+        name: 'error.txt',
+        size: 100,
+        type: 'text/plain',
         text: jest.fn().mockRejectedValue(new Error('File read error')),
-        type: 'text/plain'
+        arrayBuffer: jest.fn().mockResolvedValue(new ArrayBuffer(100))
       };
 
-      await expect(processTextFile(errorFile as any)).rejects.toThrow('Failed to process text file');
+      await expect(processTextFile(errorFile as any)).rejects.toThrow('Failed to process text file: File read error');
     });
   });
 
@@ -47,7 +56,7 @@ describe('fileProcessor', () => {
       const mammoth = require('mammoth');
       mammoth.extractRawText.mockRejectedValueOnce(new Error('DOCX processing error'));
 
-      await expect(processDocxFile(mockDocxFile as any)).rejects.toThrow('Failed to process DOCX file');
+      await expect(processDocxFile(mockDocxFile as any)).rejects.toThrow('Failed to process DOCX file: DOCX processing error');
     });
   });
 
@@ -64,9 +73,24 @@ describe('fileProcessor', () => {
 
     it('should throw an error for unsupported file types', async () => {
       const unsupportedFile = {
-        type: 'application/pdf'
+        name: 'test.pdf',
+        size: 100,
+        type: 'application/pdf',
+        text: jest.fn().mockResolvedValue(''),
+        arrayBuffer: jest.fn().mockResolvedValue(new ArrayBuffer(100))
       };
-      await expect(processFile(unsupportedFile as any)).rejects.toThrow('Unsupported file type');
+      await expect(processFile(unsupportedFile as any)).rejects.toThrow('Unsupported file type. Please upload a .txt or .docx file');
+    });
+    
+    it('should throw an error for files that are too large', async () => {
+      const largeFile = {
+        name: 'large.txt',
+        size: 10 * 1024 * 1024, // 10MB
+        type: 'text/plain',
+        text: jest.fn().mockResolvedValue(''),
+        arrayBuffer: jest.fn().mockResolvedValue(new ArrayBuffer(10 * 1024 * 1024))
+      };
+      await expect(processFile(largeFile as any)).rejects.toThrow('File size exceeds 5MB limit');
     });
   });
 });

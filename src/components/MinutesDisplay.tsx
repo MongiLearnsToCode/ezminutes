@@ -6,6 +6,7 @@ import { Pencil, Eye, Plus, Trash2, Save, Download, Mic } from "lucide-react";
 import { EditableSection } from "@/components/EditableSection";
 import { ProFeatureIndicator } from "@/components/ProFeatureIndicator";
 import { useState } from "react";
+import { trackButtonClick, trackMinutesEdited, trackMinutesExported } from "@/lib/analytics";
 
 interface MinutesDisplayProps {
   minutes: any;
@@ -27,12 +28,21 @@ export function MinutesDisplay({
   const [editableMinutes, setEditableMinutes] = useState(minutes);
 
   const handleSaveSection = (section: string, content: any) => {
+    // Track button click
+    trackButtonClick('save_section');
+    
     const updatedMinutes = { ...editableMinutes, [section]: content };
     setEditableMinutes(updatedMinutes);
     onUpdateMinutes(updatedMinutes);
+    
+    // Track minutes edited
+    trackMinutesEdited('minutes-id');
   };
 
   const handleAddSection = (section: string) => {
+    // Track button click
+    trackButtonClick('add_section');
+    
     const updatedMinutes = { ...editableMinutes };
     
     switch (section) {
@@ -75,6 +85,9 @@ export function MinutesDisplay({
   };
 
   const handleRemoveSection = (section: string) => {
+    // Track button click
+    trackButtonClick('remove_section');
+    
     const updatedMinutes = { ...editableMinutes };
     delete updatedMinutes[section];
     setEditableMinutes(updatedMinutes);
@@ -83,6 +96,9 @@ export function MinutesDisplay({
 
   // Handle save minutes (Pro feature)
   const handleSaveMinutes = () => {
+    // Track button click
+    trackButtonClick('save_minutes');
+    
     if (!isProUser) {
       onUpgradeClick();
       return;
@@ -95,10 +111,16 @@ export function MinutesDisplay({
 
   // Handle export minutes (Pro feature)
   const handleExportMinutes = (format: "pdf" | "docx") => {
+    // Track button click
+    trackButtonClick(`export_${format}`);
+    
     if (!isProUser) {
       onUpgradeClick();
       return;
     }
+    
+    // Track minutes exported
+    trackMinutesExported(format);
     
     // In a real implementation, this would export the minutes in the specified format
     console.log(`Exporting minutes as ${format}...`);
@@ -107,6 +129,9 @@ export function MinutesDisplay({
 
   // Handle audio transcription (Pro feature)
   const handleAudioTranscription = () => {
+    // Track button click
+    trackButtonClick('audio_transcription');
+    
     if (!isProUser) {
       onUpgradeClick();
       return;

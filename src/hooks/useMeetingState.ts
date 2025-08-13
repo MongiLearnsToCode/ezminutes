@@ -15,8 +15,11 @@ export function useMeetingState() {
     generatedMinutes: null,
   });
 
-  const updateTextInput = useCallback((text: string) => {
-    setState(prev => ({ ...prev, textInput: text }));
+  const updateTextInput = useCallback((textOrUpdater: string | ((prev: string) => string)) => {
+    setState(prev => ({ 
+      ...prev, 
+      textInput: typeof textOrUpdater === 'function' ? textOrUpdater(prev.textInput) : textOrUpdater 
+    }));
   }, []);
 
   const setUploadedFile = useCallback((file: File | null) => {
