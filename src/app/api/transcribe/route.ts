@@ -7,7 +7,7 @@ import { validateAndSanitizeTranscription } from "@/lib/inputSanitizer";
 import { addJobToQueue, audioTranscriptionQueue, AudioTranscriptionJobData } from "@/lib/jobQueue";
 
 // Initialize Google AI
-const genAI = new GoogleGenerativeAI(process.env.GOOGLE_AI_API_KEY || '');
+const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || '');
 
 // Define rate limiting middleware
 const limiter = rateLimit({
@@ -98,52 +98,6 @@ async function processTranscriptionWithAI(transcription: string) {
     // Validate and sanitize the transcription
     const sanitizedTranscription = validateAndSanitizeTranscription(transcription);
     
-    // In development mode, return mock data for testing
-    if (process.env.NODE_ENV === "development") {
-      console.log("In development mode - returning mock response");
-      return {
-        title: "Team Standup",
-        date: "2023-06-15",
-        attendees: ["John Doe", "Sarah Smith", "Mike Johnson"],
-        agenda: ["Project status update", "Upcoming deadlines", "Resource allocation"],
-        discussion: [
-          {
-            topic: "Project Status",
-            summary: "John reported that the frontend implementation is 80% complete. Sarah mentioned that the marketing materials are ready for review."
-          },
-          {
-            topic: "Upcoming Deadlines",
-            summary: "The team discussed the upcoming product launch deadline and agreed to prioritize the remaining features."
-          }
-        ],
-        actionItems: [
-          {
-            assignee: "John Doe",
-            task: "Complete frontend implementation",
-            deadline: "2023-06-20"
-          },
-          {
-            assignee: "Sarah Smith",
-            task: "Share marketing materials for review",
-            deadline: "2023-06-16"
-          }
-        ],
-        decisions: [
-          {
-            description: "Prioritize remaining features for product launch",
-            madeBy: "Team consensus",
-            date: "2023-06-15"
-          }
-        ],
-        nextSteps: [
-          {
-            description: "Review marketing materials",
-            owner: "Mike Johnson",
-            deadline: "2023-06-19"
-          }
-        ]
-      };
-    }
 
     // Initialize the model
     const model = genAI.getGenerativeModel({ model: "gemini-pro" });

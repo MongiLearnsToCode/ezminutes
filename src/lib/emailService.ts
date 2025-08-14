@@ -13,6 +13,26 @@ const resend = process.env.RESEND_API_KEY
   ? new Resend(process.env.RESEND_API_KEY)
   : null;
 
+/**
+ * Checks if the email service is properly configured
+ * @returns Boolean indicating if email service is ready
+ */
+export function isEmailServiceConfigured(): boolean {
+  return !!resend && !!process.env.RESEND_API_KEY;
+}
+
+/**
+ * Gets the email service status for debugging
+ * @returns Object with configuration status
+ */
+export function getEmailServiceStatus(): { configured: boolean; hasApiKey: boolean; hasFromEmail: boolean } {
+  return {
+    configured: !!resend,
+    hasApiKey: !!process.env.RESEND_API_KEY,
+    hasFromEmail: !!process.env.FROM_EMAIL
+  };
+}
+
 // Email templates
 export interface EmailTemplate {
   subject: string;
@@ -41,10 +61,29 @@ export async function sendTransactionalEmail(
   type: EmailType,
   data: Record<string, any> = {}
 ): Promise<{ success: boolean; error?: string }> {
-  // If no API key is configured, log the email instead
+  // Validate email address
+  if (!to || !to.includes('@')) {
+    console.error('[EMAIL SERVICE] Invalid recipient email address:', to);
+    return { 
+      success: false, 
+      error: 'Invalid recipient email address' 
+    };
+  }
+
+  // If no API key is configured, return error for production
   if (!resend) {
-    console.log(`[EMAIL SERVICE] Would send ${type} email to ${to} with data:`, data);
-    return { success: true };
+    const errorMsg = 'Email service not configured - missing RESEND_API_KEY';
+    console.error('[EMAIL SERVICE]', errorMsg);
+    
+    // In development, we can log what would be sent for debugging
+    if (process.env.NODE_ENV === 'development') {
+      console.log(`[EMAIL SERVICE] Would send ${type} email to ${to} with data:`, data);
+    }
+    
+    return { 
+      success: false, 
+      error: errorMsg 
+    };
   }
 
   try {
